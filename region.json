@@ -1,0 +1,49 @@
+{
+  "slug": "gyeongbuk",
+  "name": "경북",
+  "en": "GYEONGBUK",
+  "tag": "호미곶의 아침 해와 신라의 별빛",
+  "places": [
+    {
+      "name": "포항 호미곶등대",
+      "en": "Homigot Lighthouse",
+      "theme": "beach",
+      "model": "lighthouse",
+      "time": "morning",
+      "item": "등대 자석",
+      "fact": "한반도를 호랑이 모양으로 보면 동해에서 아침 해를 맞는 호미곶은 꼬리 끝에 있어요.",
+      "question": "호미곶은 호랑이의 어느 부분에 빗댄 곳일까요?",
+      "answers": ["앞발", "꼬리", "귀"],
+      "correct": 1
+    },
+    {
+      "name": "안동 하회마을",
+      "en": "Hahoe Village",
+      "theme": "village",
+      "model": "hanok",
+      "time": "dusk",
+      "item": "하회탈",
+      "fact": "기와지붕 너머 낙동강이 마을을 휘감아 돌아요. 이 물길을 보고 하회라는 이름을 지었어요.",
+      "question": "하회마을을 감싸고 흐르는 강은 무엇일까요?",
+      "answers": ["섬진강", "금강", "낙동강"],
+      "correct": 2
+    },
+    {
+      "name": "경주 첨성대",
+      "en": "Cheomseongdae",
+      "theme": "garden",
+      "model": "observatory",
+      "time": "night",
+      "item": "별빛 책갈피",
+      "fact": "신라 사람들이 별을 살피던 첨성대에는 돌을 쌓은 몸통 한가운데 네모난 창이 있어요.",
+      "question": "첨성대에서 신라 사람들이 관측한 것은 무엇일까요?",
+      "answers": ["별", "밀물과 썰물", "강물의 높이"],
+      "correct": 0
+    }
+  ],
+  "sources": [
+    "https://korean.visitkorea.or.kr/detail/ms_detail.do?cotid=1f38f126-86b4-4c1b-a88f-d80e70008145",
+    "https://korean.visitkorea.or.kr/detail/ms_detail.do?cotid=3e375cc0-c11e-45de-9651-e77d6b40891e",
+    "https://korean.visitkorea.or.kr/detail/rem_detail.do?cotid=d6869a81-1b30-4c7a-a78e-533fe5a86c05"
+  ]
+}
