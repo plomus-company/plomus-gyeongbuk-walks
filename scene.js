@@ -41,6 +41,28 @@ function travellingShadow(root,body,chest,head,legs){
 
 const focusX=[52, 46, 50]
 // Articulated walker, in metres. Local forward is -Z; joints are relative to the pelvis.
+// Broken branch outlines remain visible through gaps in the crowns.
+function forks8(x,y,z,size){
+ const P=[],C=[],I=[]
+ for(let j=0;j<7;j++){
+  const a=x+2.399*j,dx=Math.sin(a)*size,dz=Math.cos(a)*size
+  const base=y+size*(.27+.041*j),rad=size*.013
+  for(let f of [-1,1]){
+   const k=P.length/3
+   P.push(x-rad,base,z,x+rad,base,z,x+.118*dx-rad*.48,base+.072*size,z+.118*dz,
+    x+.118*dx+rad*.48,base+.072*size,z+.118*dz,
+    x+.24*dx+.063*f*dz,base+size*(.186+.067*f),z+.24*dz-.063*f*dx)
+   C.push(.033,.024,.016,.091,.063,.044,.054,.032,.022,.114,.082,.066,.107,.07,.05)
+   I.push(k,k+1,k+2,k+1,k+3,k+2,k+2,k+3,k+4)
+  }
+ }
+ const f=sc.userData.limbs8??={P:[],C:[],I:[]},n=f.P.length/3
+ f.P.push(...P);f.C.push(...C);f.I.push(...I.map(k=>k+n))
+}
+function finishForks8(){
+ const f=sc.userData.limbs8
+ if(f){facets(f.P,f.C,f.I);delete sc.userData.limbs8}
+}
 function expeditionWalker(scene,swatch){
  const root=new T.Group(),body=new T.Group(),chest=new T.Group(),headNode=new T.Group()
  scene.add(root);root.add(body);body.add(chest);chest.add(headNode)
@@ -186,22 +208,51 @@ function expeditionWalker(scene,swatch){
   for(let j=0;j<3;j++)bar(chest,0x2b312d,side*.154,.165+j*.058,.21,.018,.016,.147).rotation.z=side*.11
   bar(chest,0x313c3a,side*.096,.09,.28,.018,.12,.018)
  }
+ // Reinforced pockets, storm flap edge, shoulder tabs and a mesh bottle
+ // holder. Fine hardware is batched into the existing rigid trim.
+ if(gl){
+  for(const s of [-1,1]){
+   bar(chest,0x4d5e56,.13*s,.339,.28,.014,.087,.017).rotation.z=.19*s
+   bar(chest,0xd9c58f,.124*s,.378,.294,.043,.019,.014).rotation.y=s*.35
+   bar(chest,0x36403c,.052*s,.317,.284,.107,.013,.016).rotation.z=.066*s
+   bar(chest,0x856643,.011*s,.302,.299,.007,.043,.008).rotation.z=s*.28
+   bar(chest,0x33271d,.098*s,.51,.092,.043,.03,.132).rotation.x=-.25
+   bar(headNode,0x4e4135,.086*s,-.011,-.011,.004,.147,.006).rotation.z=-s*.36
+   for(let k=0;k<4;k++){
+    bar(chest,0xd9c197,s*(.033+k*.017),.314+.002*k,.295,.01,.003,.006)
+   }
+   if(s>0)for(let j=0;j<3;j++)bar(chest,0x273533,.162,.142+.042*j,.207,.088,.014,.009)
+  }
+  for(let f=-1;f<=1;f++)bar(chest,0x344444,.162+f*.028,.184,.211,.008,.103,.011)
+ }
  const castFootprint=travellingShadow(root,body,chest,headNode,rig)
  root.userData.colorize=colors=>parts.forEach(([m,k])=>m.color.set(colors[k]).multiplyScalar(m.userData.bound?1.93:1))
  root.userData.stride=(phase,motion,slope=0)=>{
   const sn=Math.sin(phase),cs=Math.cos(phase)
-  // Two-link leg IK keeps each heel planted throughout stance.
-  body.position.set(.023*sn*motion,.928-.034*sn*sn*motion,0)
-  body.rotation.y=.093*sn*motion;chest.rotation.y=-.17*sn*motion
-  chest.rotation.z=-.036*cs*motion;chest.rotation.x=-.04-.047*motion
-  headNode.rotation.y=.083*sn*motion;headNode.rotation.x=.042
+  // The load transfers over the supporting foot. Project both heel and
+  // toe against the grade, and shorten the step when climbing.
+  const grade=Math.atan(slope),step=motion*Math.max(.21,.343-.42*Math.abs(grade))
+  const stride=step*sn
+  const roll=-.031*cs*motion
+  const rest=.922-.044*sn*sn*motion
+  const back=Math.sqrt(.835**2-stride**2)+.102-Math.abs(slope*stride)
+  body.position.set(-.034*cs*motion,Math.min(rest,back),0)
+  body.rotation.y=.115*sn*motion;body.rotation.z=roll
+  chest.rotation.y=-.219*sn*motion
+  chest.rotation.z=.061*cs*motion;chest.rotation.x=-.054-(.051+.29*grade)*motion
+  headNode.rotation.y=.083*sn*motion;headNode.rotation.x=.057+(.028+.21*grade)*motion
+  headNode.rotation.z=-.021*cs*motion
   for(const {s,thigh,shin,boot,arm,fore} of rig){
-   const stride=sn*s*motion,sw=Math.max(0,cs*s)*motion
-   const reach=.322*stride,high=body.position.y-.1-sw*sw*.138-reach*slope
+   const turn=s*sn*motion,sw=Math.max(0,cs*s)*motion
+   const pitch=.24*turn**3-.26*sw,start=pitch<0?.203:.083
+   const clearance=.102*Math.cos(pitch)+start*Math.abs(Math.sin(pitch))
+   const reach=stride*s,high=body.position.y+s*.097*roll-clearance-sw*sw*.116-reach*slope
    const bend=Math.acos(Math.max(-1,Math.min(1,(high*high+reach*reach-.429**2-.409**2)/(2*.429*.409))))
    thigh.rotation.x=Math.atan2(reach,high)+Math.atan2(.409*Math.sin(bend),.429+.409*Math.cos(bend))
-   shin.rotation.x=-bend;boot.rotation.x=-thigh.rotation.x+bend+slope-.34*sw
-   arm.rotation.x=-.38*stride-.14;fore.rotation.x=.27+motion*.17-.13*stride
+   shin.rotation.x=-bend;boot.rotation.x=-thigh.rotation.x+bend+grade+pitch
+   arm.rotation.x=-.355*turn-.085+.04*cs*s*motion
+   fore.rotation.x=.245+motion*(.215+.17*grade)-.13*turn
+   fore.rotation.y=-s*(.17+.08*sw)
   }
   if(root.visible)castFootprint(slope)
  }
@@ -219,6 +270,7 @@ function curve(z){
 }
 function heightAt(z){
  const s=clamp3((z-10)/trailLength,0,1)
+ if(trail9&&valley&&!waterway)return .29+.68*trail9(s)+.32*climb*(1-Math.cos(s*pi))*.5
  return .29+climb*(1-Math.cos(s*pi))*.5+Math.min(1,Math.abs(climb))*.23*Math.sin(s*3*pi)**2
 }
 const location3=(x,z)=>[curve(z)+x,heightAt(z),z]
@@ -259,7 +311,18 @@ function riverSurface(){
   const u=(x-27)*2.7,v=z*2.24-43
   return [u,-.53+.058*Math.sin(u*.9+v*2)+.04*R(),v,tone,.69+R()*.53]
  },false,21)
- if(gl){lake.material.roughness=.29;lake.material.metalness=.13}
+ if(gl){lake.material.roughness=.29;lake.material.metalness=.13;sc.userData.water8=lake.material}
+ // Short, foreshortened highlights break up the reflections on the water.
+ const P=[],C=[],I=[],tint=new T.Color()
+ for(let j=0;j<(gl?134:47);j++){
+  const z=8+(j*14.711)%53,x=curve(z)+(j%2?1:-1)*(4.61+7.2*Math.abs(Math.sin(j*15.32)))
+  const b=P.length/3,d=.16+.6*Math.abs(Math.cos(j*14.4))
+  P.push(x-d,-.39,z,x,-.392,z+.071,x+d,-.387,z-.15,x+.061,-.381,z-.025)
+  tint.set(night?0x46617a:dusk?0xaf9788:0x71aaac)
+  for(const f of [.58,1.32,.53,.89])C.push(tint.r*f,tint.g*f,tint.b*f)
+  I.push(b,b+1,b+3,b+3,b+1,b+2)
+ }
+ facets(P,C,I,true)
  for(let i=0;i<(gl?960:340);i++){
   const z=R()*73-12,x=(R()-.5)*70,shine=Math.abs(x-9+.12*z)<1+R()*3||night&&site.model==='bridge'&&Math.abs(x+10)<2.2
   if(z>11&&Math.abs(x-curve(z))<3.45)continue
@@ -336,6 +399,7 @@ function sculptRock(x,y,z,w,h,d,c,sharp=false){
  },false,coast||site.model==='falls'?15:3)
 }
 function fir(x,y,z,h,autumn=false){
+ if(gl&&h>3)forks8(x,y,z,h)
  const type=night?3:autumn?1:Math.abs(Math.round(x+z))%2?0:4
  cyl(0x574537,x,y+h*.29,z,h*.026,h*.58,.42,7)
  for(let k=0;k<4;k++){
@@ -527,8 +591,152 @@ function besidePath(){
   }
  }
 }
+// Details use the existing static instance batches.
+function detail8(model){
+ if(model==='bridge'&&D.slug==='busan'){
+  for(let k=-32;k<32;k++){
+   line(0xffefd0,[k,2.24,1.57],[k+.5,3.42,1.57],.078,true)
+   line(0xffefd0,[k+.5,3.42,1.57],[k+1,2.24,1.57],.078,true)
+   if(k%2===0){
+    box(0x6a787a,k,4.26,1.53,.043,1.6,.047)
+    box(0xfed295,k,5.07,1.53,.183,.11,.075,null,true)
+   }
+  }
+  for(let x of [-10,10]){
+   for(let j of [0,1]){
+    box(0xffefd5,x,7.31,1.89-j*3.64,.31,15.25,.38,null,true)
+    box(0xa7afae,x,14.02-j*1.06,0,.4,.44,4.01)
+   }
+   box(0xfff1ca,x,.24,0,1.02,1.09,5.01,null,true)
+   for(let j=0;j<57;j++)box(j%4?0xe9bf86:0xfff1ca,x+.86*Math.sin(j*17),-.393,1+.46*j,.54+.37*Math.cos(j),.013,.064,null,true)
+  }
+ }
+ if(model==='lighthouse'){
+  for(let j=0;j<12;j++){
+   const a=j*Math.PI/6
+   box(0x333a42,Math.cos(a)*1.26,11.36,Math.sin(a)*1.26,.065,2,.078)
+  }
+  for(let j=2;j<=8;j+=2.6){
+   box(0xeaddc6,0,j-.53,2.25-.075*j,.66,.108,.235)
+   box(0xa79c86,0,j,2.329-.075*j,.03,1,.03)
+  }
+ }
+}
+// Silhouettes and materials interpreted from the bundled field photographs.
+// Coordinates and viewing angles are compressed to fit the walking stage.
+function study8(model){
+ const {sin,cos,abs,PI}=Math
+ if(model==='observatory'){
+  // Staggered masonry courses with a recessed aperture and a crossed cap.
+  const verts=[],colors=[],inds=[],tint=new T.Color()
+  const radius=t=>1.91+1.22*(1-t)**2
+  for(let j=0;j<27;j++){
+   const m=j<6?18:j<12?16:14
+   for(let k=0;k<m;k++){
+    if(j>=12&&j<15&&k===0)continue
+    const angle=2*PI/m*(k-.5+(j>=11&&j<16?0:(j%2)*.47))
+    const id=verts.length/3
+    tint.set([0xb59974,0xb59d7f,0xc3ac8e,0x9e856d,0xbda27c][(j*7+k*3)%5])
+    for(let v=0;v<2;v++)for(let u=0;u<=2;u++){
+     const a=angle+.004+(2*PI/m-.008)*u/2,r=radius((j+v)/27)+.013*sin(k*5+j)
+     verts.push(r*sin(a),.44+.37*j+.356*v,r*cos(a))
+     const f=v?1:.76;colors.push(f*tint.r,f*tint.g,f*tint.b)
+    }
+    inds.push(id,id+1,id+3,id+1,id+4,id+3,id+1,id+2,id+4,id+2,id+5,id+4)
+   }
+  }
+  facets(verts,colors,inds,false,3)
+  for(let j=0;j<27;j++)cyl(0x4c4038,0,.62+.37*j,0,radius((j+1)/27)-.12,.38,1,16)
+  box(0x181826,0,5.433,1.975,.94,1.106,.126)
+  for(let s of [-1,1]){
+   box(0x9e8669,s*.492,5.43,2.07,.095,1.12,.35)
+   box(0xb5a080,0,10.61,s*1.72,4.27,.37,.56)
+   box(0xbca580,s*1.72,10.97,0,.56,.37,4.28)
+   tree(s*9,-2,1.48,true)
+  }
+  for(let x=-2;x<=2;x++)box(0x958775,x*1.54,.206,0,1.526,.47,7.67)
+  return true
+ }
+ return false
+}
+// Regional detail 9
+// A separate tabletop interpretation of Bulguksa, not a geographic claim
+// about the surroundings of Cheomseongdae. Local +Z faces the visitor.
+function bulguksa9(){
+ const tz=24.8,tx=curve(tz)+5.21,base=heightAt(tz)+.89
+ const block=(c,x,y,z,w,h,d,lit=false)=>box(c,tx-z,base+y,tz+x,d,h,w,null,lit)
+ const clay=0x9a3828,green=0x236454,gilt=0xd8ae67,slate=0x424e56,rock=0xbcb6a8
+ block(0x333d3d,0,-.97,0,3.77,1.84,2.72)
+ block(0x616b65,0,-.05,0,3.88,.1,2.83)
+ block(gilt,0,-.021,1.424,3.88,.018,.021,true)
+ // Retaining terrace, processional stair with a landing and balustrades.
+ block(0x7f7e73,0,.256,-.42,3.37,.51,1.56)
+ for(let j=0;j<3;j++)for(let a=-5;a<=5;a++)block((j+a)%2?rock:0xa49e92,.292*a,.088+j*.165,.374,.286,.156,.047)
+ for(let j=0;j<33;j++){
+  const h=.0155*(1+j),z=1.19-.024*j-(j>=17?.067:0)
+  block(j%2?rock:0xaea89c,0,h*.5,z,.73,h,.025)
+  if(j===16)block(rock,0,h*.5,z-.045,.73,h,.079)
+  for(const s of [-1,1]){
+   block(rock,s*.372,h+.023,z,.053,.067,j===16?.16:.028)
+   if(!(j%8))block(rock,s*.372,h+.083,z,.064,.126,.065)
+  }
+ }
+ // Open red gate, painted brackets and two low galleries.
+ function hall(x,z,w,h,d){
+  for(const s of [-1,1])for(let j=-1;j<=1;j+=2){
+   block(clay,x+s*w*.34,.51+h*.5,z+j*d*.32,.061,h,.061)
+   block(green,x+s*w*.34,.51+h-.041,z+j*d*.32,.128,.063,.115)
+  }
+  block(green,x,.51+h,z,.88*w,.082,d*.87)
+  block(gilt,x,.563+h,z,w*.91,.019,d*.92,true)
+  for(let k=-3;k<=3;k++)block(k%2?clay:green,x+k*w*.108,.47+h,z+d*.377,.06,.081,.138)
+  // Gently curled corners and a raised ridge.
+  for(const side of [-1,1])grid3(16,5,(k,j)=>{
+   const u=k/8-1,q=j/5
+   const height=.583+h+.187*q**1.71+.077*Math.pow(u,4)*(1-q)
+   return [tx-z-side*d*.5*(1-q),base+height,tz+x+u*w*(.5-.238*q),k%2?0x495766:slate]
+  },false,18)
+  block(0x757c7c,x,.787+h,z,w*.59,.049,.043)
+ }
+ hall(0,-.061,1.27,.45,.84)
+ for(const side of [-1,1])hall(side*1.101,-.27,1.03,.296,.72)
+ hall(0,-.866,1.44,.557,.659)
+ block(0x23413c,0,-.228,1.38,2.21,.297,.092)
+ // The text plaque is local artwork. No additional download or font dependency.
+ if(gl&&typeof Image!=='undefined'){
+  const c=document.createElement('canvas');c.width=768;c.height=96
+  const ctx=c.getContext('2d')
+  if(ctx){
+   ctx.fillStyle='#203632';ctx.fillRect(0,0,768,96)
+   ctx.textAlign='center';ctx.textBaseline='middle';ctx.font='bold 43px sans-serif';ctx.fillStyle='#f6dda6'
+   ctx.fillText(L6('불국사  ·  축소 모형','Bulguksa  ·  Miniature','仏国寺  ·  縮小模型','佛国寺  ·  微缩模型'),384,49,733)
+   const map=new T.CanvasTexture(c);map.colorSpace=T.SRGBColorSpace
+   const sign=new T.Mesh(new T.PlaneGeometry(2.17,.272),new T.MeshBasicMaterial({map}))
+   sign.position.set(tx-1.43,base-.228,tz);sign.rotation.y=-Math.PI/2;sc.add(sign)
+  }
+ }else{
+  // Software renderer has no canvas-text material. A single, tiny mesh
+  // spells the romanized place name without depending on installed fonts.
+  const glyphs=[['110','101','110','101','110'],['101','101','101','101','111'],['100','100','100','100','111'],['111','100','101','101','111'],['101','101','110','101','101'],['111','100','111','001','111'],['010','101','111','101','101']]
+  const P=[],C=[],I=[]
+  ;[0,1,2,3,1,4,5,6].forEach((g,l)=>glyphs[g].forEach((row,j)=>[...row].forEach((bit,i)=>{
+   if(bit==='0')return
+   const k=P.length/3,z=tz+(l*4+i-15.5)*.049,y=base-.228+(.5-j*.25)*.21
+   for(const [a,b] of [[0,0],[1,0],[1,1],[0,1]]){
+    P.push(tx-1.434,y-b*.042,z+a*.051)
+    C.push(.94,.74,.42)
+   }
+   I.push(k,k+1,k+2,k,k+2,k+3)
+  })))
+  facets(P,C,I,true)
+ }
+}
+
 function destination(p){
  const model=p.model
+ if(model==='observatory')bulguksa9()
+ detail8(model)
+ if(study8(model))return
  if(['rock','cliffs','falls','crater'].includes(model)){
   if(model==='crater'){
    grid3(120,9,(k,j)=>{
@@ -570,7 +778,7 @@ function destination(p){
    for(let k=0;k<10;k++)box(0xa4774c,-Math.sin(t)*(k*.45+1.4),Math.cos(t)*(k*.45+1.4),0,1.28,.22,.11,blade,false,0,0,t)
   }
   spin.push(blade)
- }else if(model!=='flowers')landmark(p,D.name)
+ }else if(model!=='flowers')landmark(p,regionText8[D.slug][0])
  if(model==='lighthouse'){
   for(let k=0;k<22;k++){let a=k*2*pi/22;cyl(0x414b51,Math.cos(a)*1.91,10.79,Math.sin(a)*1.91,.034,.85,1,6)}
   cyl(0x414b51,0,11.21,0,2,.084,1,32)
@@ -626,11 +834,12 @@ function bakeHorizon(){
  skyLayer._sky=c
 }
 function assembleBatches(){
+ finishForks8()
  for(const {geo,lit,sample=-1,arr} of batches.values()){
   const mat=lit?new T.MeshBasicMaterial():new T.MeshStandardMaterial({roughness:.82,flatShading:false})
   stampMaterial(mat,sample);const m=new T.InstancedMesh(geo,mat,arr.length)
   arr.forEach(([tr,c],j)=>{m.setMatrixAt(j,tr);m.setColorAt(j,new T.Color(c))})
-  m.castShadow=m.receiveShadow=!lit;sc.add(m)
+  m.castShadow=m.receiveShadow=!lit;indexBatch8(m);sc.add(m)
  }
  batches.clear()
 }
@@ -688,12 +897,16 @@ function scene(idx){
  })
 }
 function render(t,menu,shoot,x,z,moving){
+ seals8.display(mode==='walk'&&!lensOpen&&!shoot&&!running6,t)
  if(menu)return
  const f=innerWidth/innerHeight,wx=curve(z)+x,h=heightAt(z),stride=Math.sin(walkPhase),bob=Math.cos(2*walkPhase)*stepRate
  const slope=(heightAt(z-1)-heightAt(z+1))*.5
+ visitor8(sc,z,t,15,52,!shoot&&!lensOpen)
  player.visible=!shoot&&!firstView;player.position.set(wx,h+.013,z);player.rotation.y=headingNow
  player.userData.stride(walkPhase,stepRate,slope*Math.cos(headingNow))
  spin.forEach(o=>o.rotation.z=t*.42)
+ const wave=sc.userData.water8?.map
+ if(wave)wave.offset.set(.043*t,.018*t)
  coins.forEach((o,j)=>{o.rotation.y=t*1.8+j;o.position.y=heightAt(o.position.z)+1.11+.08*Math.sin(t*3+j);o.visible=!lensOpen&&!shoot&&!taken[j]})
  cam.fov=f<.8?69:58
  if(shoot){
