@@ -241,25 +241,26 @@ function eaves(x,y,z,w,d,h){
  box(0x696d6e,x,y+h,z,w*.44,.16,.26)
  for(let j=-5;j<=5;j++){
   const u=j*.087,v=y+h*.168*(2*u)**4
-  box(0x235b52,x+w*u,v-.157,z+d*.475,.18,.16,.43)
-  box(0xbb603e,x+w*u,v-.157,z+d*.475+.22,.128,.12,.042)
+  box(0x594132,x+w*u,v-.157,z+d*.475,.18,.16,.43)
+  box(0x976948,x+w*u,v-.157,z+d*.475+.22,.128,.12,.042)
   box(0xefd49d,x+w*u,v-.157,z+d*.475+.249,.065,.063,.016,null,false,0,0,.785)
  }
 }
 function village(x,y,z,s=1,open=false){
+ if(site.model==='hanok'&&!open&&s<=.75)return cottageH1(x,y,z,s)
  box(0x99978e,x,y+.24*s,z,10*s,.48*s,5.9*s)
  for(let j=0;j<3;j++)box(0xb4ab9a,x,y+(.09+j*.14)*s,z+(3.55-j*.24)*s,(3.72-j*.18)*s,.17*s,.57*s)
  for(let j=-4;j<=4;j++)for(let a of [-1,1]){
-  box(0x375644,x+j*s,y+3.92*s,z+2.93*s*a,.36*s,.21*s,.87*s)
-  box(0xc57843,x+j*s,y+3.905*s,z+3.38*s*a,.21*s,.12*s,.05*s)
+  box(0x584233,x+j*s,y+3.92*s,z+2.93*s*a,.36*s,.21*s,.87*s)
+  box(0x886042,x+j*s,y+3.905*s,z+3.38*s*a,.21*s,.12*s,.05*s)
  }
  if(!open)box(0xe4d5b4,x,y+2.02*s,z,8.3*s,3.33*s,4.7*s)
  for(let k=-2;k<=2;k++){
   const u=x+k*2*s
   for(let f of [-1,1]){
-   cyl(0x92422b,u,y+2.23*s,z+2.41*s*f,.142*s,3.55*s,.86,10)
-   box(0x335949,u,y+3.74*s,z+2.46*s*f,1.24*s,.21*s,.61*s)
-   box(0xb34b30,u,y+3.56*s,z+2.51*s*f,.71*s,.18*s,.56*s)
+   cyl(0x724a33,u,y+2.23*s,z+2.41*s*f,.142*s,3.55*s,.86,10)
+   box(0x563e2c,u,y+3.74*s,z+2.46*s*f,1.24*s,.21*s,.61*s)
+   box(0x765236,u,y+3.56*s,z+2.51*s*f,.71*s,.18*s,.56*s)
   }
   if(k===2||open)continue
   box(0x603623,u+s,y+1.97*s,z+2.4*s,1.77*s,2.93*s,.13*s)
@@ -267,7 +268,7 @@ function village(x,y,z,s=1,open=false){
   for(let j=-3;j<=3;j++)box(0x68412c,u+(1+.217*j)*s,y+2.27*s,z+2.512*s,.047*s,2*s,.041*s)
   for(let j=-2;j<=2;j++)box(0x643922,u+s,y+(2.24+.35*j)*s,z+2.52*s,1.56*s,.042*s,.04*s)
  }
- for(let k=0;k<4;k++)box([0x743325,0x216258,0xc09857,0x303f48][k],x,y+(3.93+k*.13)*s,z,(9.85+k*.46)*s,.14*s,(5.8+k*.34)*s)
+ for(let k=0;k<4;k++)box([0x674233,0x4e4034,0xa2825b,0x303f48][k],x,y+(3.93+k*.13)*s,z,(9.85+k*.46)*s,.14*s,(5.8+k*.34)*s)
  eaves(x,y+4.39*s,z,12*s,7.52*s,2.33*s)
 }
 function highRises(z,hScale){
@@ -433,15 +434,6 @@ function detail8(model){
   box(0x435d68,0,2.77,5.47,9.15,.14,2.27)
   for(let k=-2;k<=2;k++)box(0x8a9fa0,k*2.1,1.38,6.25,.093,2.76,.092)
  }
- if(model==='lighthouse'){
-  cyl(0x403f3c,0,13.9,0,.055,1.47,1,8)
-  ball(0xefd39d,0,14.61,0,.13,.13,.13)
-  for(let j=0;j<16;j++){
-   const a=j*pi/8
-   box(0x635750,Math.cos(a)*1.73,10.014,Math.sin(a)*1.73,.094,.59,.101,null,false,0,-a,.36)
-  }
-  for(let j=0;j<4;j++)box(0x524d41,-5.36+.87*j,1.27,1.51,.58,.86,.083)
- }
  if(model==='bridge'&&D.slug==='busan'){
   for(let k=-32;k<32;k++){
    line(0xffefd0,[k,2.24,1.57],[k+.5,3.42,1.57],.078,true)
@@ -460,54 +452,154 @@ function detail8(model){
    for(let j=0;j<57;j++)box(j%4?0xe9bf86:0xfff1ca,x+.86*Math.sin(j*17),-.393,1+.46*j,.54+.37*Math.cos(j),.013,.064,null,true)
   }
  }
- if(model==='lighthouse'){
-  for(let j=0;j<12;j++){
-   const a=j*Math.PI/6
-   box(0x333a42,Math.cos(a)*1.26,11.36,Math.sin(a)*1.26,.065,2,.078)
+}
+// GB-H1. Silhouettes in compressed stage units. These meshes share the
+// existing daylight, material atlas, CPU path and instanced trim batches.
+// Project around the tower or down the roof to avoid vertical streaks
+// from the engine's default ground-plane texture projection.
+function wrapH1(mesh,segments,repeat,drop){
+ const {uv,position}=mesh.geometry.attributes
+ for(let i=0;i<uv.count;i++){
+  const row=Math.floor(i/(segments+1))
+  uv.setXY(i,repeat*(i%(segments+1))/segments,drop?row*drop:position.getY(i)*.39)
+ }
+ mesh.castShadow=true
+}
+function homigotH1(){
+ const ivory=0xf3eade,metal=0x484841
+ // Keep the sequence of coastal rock samples stable across releases.
+ for(let i=0;i<13;i++)ball(0x52554e,(R()-.5)*16,-.62,(R()-.5)*6,1.9,1.44,1.89)
+ const layers=[[.1,2.28],[.98,2.28],[1.08,2.18],[2.9,1.7],[4.86,1.44],[11.6,1.19],[11.7,1.31],[11.95,1.47],[12.12,1.5]]
+ // A flat face points down the path. Each ring is a height and apothem.
+ wrapH1(grid3(8,layers.length-1,(i,j)=>{
+  const [y,r]=layers[j],a=pi*(i-.5)/4,f=r/Math.cos(pi/8)
+  return [f*Math.sin(a),y,f*Math.cos(a),ivory,j===6?.7:j===0?.56:1]
+ },false,19),8,4,0)
+ for(const [y,r,h,c] of [[.48,2.68,.88,0x9b9787],[11.66,1.45,.1,0xb4a992],[12.16,1.64,.16,ivory],[12.96,.86,1.52,ivory],[13.73,.94,.12,ivory]]){
+  cyl(c,0,y,0,r,h,1,16)
+ }
+ // Flush sash windows and small pitched pediments follow the taper.
+ for(const [y,z,w,h] of [[1.65,2.21,.8,1.42],[3.68,1.72,.45,.83],[7.05,1.43,.41,.83],[10.54,1.31,.4,.79]]){
+  box(0xd1c5b0,0,y,z-.13,w+.25,h+.22,.36)
+  box(y<2?0x59493b:0x313a3f,0,y,z+.064,w,h,.054)
+  if(y>=2){
+   box(0xaaa397,0,y,z+.104,.028,h,.026)
+   for(let k of [-1,1])box(0xa59a86,0,y+k*h/6,z+.104,w,.03,.026)
   }
-  for(let j=2;j<=8;j+=2.6){
-   box(0xeaddc6,0,j-.53,2.25-.075*j,.66,.108,.235)
-   box(0xa79c86,0,j,2.329-.075*j,.03,1,.03)
+  box(ivory,0,y-h*.5-.044,z+.085,w+.24,.084,.27)
+  box(0xa39783,0,y+h*.5+.102,z+.084,w+.4,.1,.28)
+  for(let side of [-1,1]){
+   box(ivory,side*(w+.1)*.5,y,z+.085,.09,h+.15,.101)
+   box(ivory,side*(w+.43)*.25,y+h*.5+.244,z+.1,(w+.48)*.55,.106,.38,null,false,0,0,-side*.34)
   }
  }
+ box(0x857b6a,0,.028,2.26,3.18,.92,2.8)
+ for(let i=0;i<3;i++)box(0xbeb3a0,0,.52+i*.145,3.21-i*.36,1.78-.15*i,.27,.52)
+ for(let j=0;j<16;j++){
+  const a=j*pi/8
+  box(metal,1.51*Math.sin(a),12.61,1.51*Math.cos(a),.054,.78,.054)
+  if(j%2===0)box(0x56544c,.88*Math.sin(a),13.27,.88*Math.cos(a),.045,.92,.045)
+  for(const y of [12.52,12.98]){
+   const t=a+pi/16
+   box(metal,1.5*Math.sin(t),y,1.5*Math.cos(t),.62,.054,.054,null,false,0,t)
+  }
+ }
+ cyl(night?0xffdb8f:0x607078,0,13.3,0,.872,.78,1,16,null,night)
+ ball(ivory,0,13.78,0,.9,.6,.9)
+ cyl(metal,0,14.43,0,.048,.56,1,8)
+ ball(0xd7c7a6,0,14.51,0,.135,.14,.135)
+ for(let j=0;j<15;j++)sculptRock(R()*18-9,-1,R()*5-3,1.63,1.57,1.5,0x534d44)
 }
-// Silhouettes and materials interpreted from the bundled field photographs.
-// Coordinates and viewing angles are compressed to fit the walking stage.
-function study8(model){
- const {sin,cos,abs,PI}=Math
- if(model==='observatory'){
-  // Staggered masonry courses with a recessed aperture and a crossed cap.
-  const verts=[],colors=[],inds=[],tint=new T.Color()
-  const radius=t=>1.91+1.22*(1-t)**2
-  for(let j=0;j<27;j++){
-   const m=j<6?18:j<12?16:14
-   for(let k=0;k<m;k++){
-    if(j>=12&&j<15&&k===0)continue
-    const angle=2*PI/m*(k-.5+(j>=11&&j<16?0:(j%2)*.47))
-    const id=verts.length/3
-    tint.set([0xb59974,0xb59d7f,0xc3ac8e,0x9e856d,0xbda27c][(j*7+k*3)%5])
-    for(let v=0;v<2;v++)for(let u=0;u<=2;u++){
-     const a=angle+.004+(2*PI/m-.008)*u/2,r=radius((j+v)/27)+.013*sin(k*5+j)
-     verts.push(r*sin(a),.44+.37*j+.356*v,r*cos(a))
-     const f=v?1:.76;colors.push(f*tint.r,f*tint.g,f*tint.b)
-    }
-    inds.push(id,id+1,id+3,id+1,id+4,id+3,id+1,id+2,id+4,id+2,id+5,id+4)
+
+function cottageH1(x,y,z,s){
+ const beam=0x614532
+ const block=(c,u,v,w,a,b,d)=>box(c,x+s*u,y+s*v,z+s*w,s*a,s*b,s*d)
+ block(0x91836e,0,.24,0,9.82,.55,5.96)
+ block(0xdac59c,0,1.86,0,8.7,2.86,4.86)
+ for(let side of [-1,1]){
+  for(let k=-2;k<=2;k++)block(beam,2.16*k,1.91,side*2.44,.16,2.96,.18)
+  for(let v of [.68,2.82,3.14])block(beam,0,v,side*2.45,8.94,.15,.17)
+  for(let t of [-1,1]){
+   block(beam,4.37*side,1.9,1.14*t,.14,2.88,.15)
+   block(beam,4.37*side,1.74+t*1.07,0,.14,.14,4.92)
+  }
+  block(beam,4.39*side,1.89,0,.14,1.32,1.6)
+  block(0xdfcfab,4.47*side,1.89,0,.035,1.12,1.39)
+  for(let k=-2;k<=2;k++)block(beam,4.5*side,1.89,k*.244,.042,1.14,.049)
+  block(beam,4.51*side,1.89,0,.05,.055,1.46)
+  for(let k of [1,3]){
+   block(beam,1.08*k*side,1.72,2.5,1.81,2.23,.15)
+   block(0xcabf9f,1.08*k*side,1.93,2.6,1.54,1.59,.05)
+   for(let j=-2;j<=2;j++)block(beam,1.08*k*side+.27*j,1.93,2.65,.058,1.61,.053)
+   for(let j of [-1,1])block(beam,1.08*k*side,1.93+.22*j,2.65,1.57,.061,.05)
+  }
+ }
+ // Rounded bundles of straw, tied along the hips. One indexed roof per house.
+ const rings=[[.9,3.09],[1,3.31],[.98,3.62],[.9,4.08],[.68,4.65],[.42,5.05],[.14,5.21],[0,5.24]]
+ wrapH1(grid3(48,rings.length-1,(i,j)=>{
+  const [r,h]=rings[j],a=i*pi/24,dx=Math.cos(a),dz=Math.sin(a)
+  const u=Math.abs(dx)<1e-6?0:Math.sign(dx)*Math.pow(Math.abs(dx),.62)
+  const w=Math.abs(dz)<1e-6?0:Math.sign(dz)*Math.pow(Math.abs(dz),.65)
+  const shade=(j<2?.64:1)*(i%4===0?.58:1+.063*Math.sin(i*13))
+  return [x+s*u*(2.76+r*2.99),y+s*(h+.16*r*u*u+.04*r*Math.cos(i*5)),z+s*w*r*3.48,0xcba35e,shade]
+ },false,17),48,8,.23)
+ block(0xa98249,0,5.24,0,5.68,.13,.28)
+ // Low plaster wall and uneven stone footing, set back from the lane.
+ const side=-Math.sign(x)
+ block(0xc3a67e,5.07*side,.79,0,.47,1.22,6.52)
+ for(let i=0;i<10;i++){
+  const u=-2.93+i*.65
+  block(i%3===0?0x948876:0x766c5f,5.11*side,.26,u,.61,.49+.1*Math.sin(i*7),.64)
+  block(0x87755b,5.07*side,1.41,u,.69,.12,.646)
+ }
+}
+
+function observatoryH1(){
+ const {sin,cos,PI}=Math
+ // Joint widths and radial offsets vary independently. Reserve one sector
+ // through three courses for a real opening with side reveals and sill.
+ const P=[],C=[],I=[],tint=new T.Color()
+ const radius=t=>1.89+1.34*(1-t)**1.85
+ const stone=[0xc3a77f,0xb99670,0xd7b58e,0xb7a48c,0xbe875d,0xceac85,0xac9275]
+ for(let j=0;j<27;j++){
+  const m=j<6?18:j<12?16:14,arc=2*PI/m,windowRow=j>=12&&j<15
+  const start=windowRow?0:(j%2)*.46+.08*sin(12*j)
+  const seam=k=>arc*(k-.5+start+(windowRow&&k<=1?0:.085*sin(k*arc*5+j*7)))
+  for(let k=windowRow?1:0;k<m;k++){
+   const a=seam(k)+.004,b=seam(k+1)-.004,id=P.length/3
+   const shift=.038*sin(k*17+j*2.3)
+   tint.set(stone[(j*23+k*19+j*k)%stone.length])
+   for(let v=0;v<2;v++)for(let u=0;u<=2;u++){
+    const t=a+(b-a)*u/2,r=radius((j+v)/27)+shift
+    P.push(r*sin(t),.46+.37*j+.354*v+.014*sin(3*t+j+v),r*cos(t))
+    const f=(v?1:.74)*(u===1?1:.87)
+    C.push(f*tint.r,f*tint.g,f*tint.b)
    }
+   I.push(id,id+1,id+3,id+1,id+4,id+3,id+1,id+2,id+4,id+2,id+5,id+4)
   }
-  facets(verts,colors,inds,false,3)
-  for(let j=0;j<27;j++)cyl(0x4c4038,0,.62+.37*j,0,radius((j+1)/27)-.12,.38,1,16)
-  box(0x181826,0,5.433,1.975,.94,1.106,.126)
-  for(let s of [-1,1]){
-   box(0x9e8669,s*.492,5.43,2.07,.095,1.12,.35)
-   box(0xb5a080,0,10.61,s*1.72,4.27,.37,.56)
-   box(0xbca580,s*1.72,10.97,0,.56,.37,4.28)
-   tree(s*9,-2,1.48,true)
-  }
-  for(let x=-2;x<=2;x++)box(0x958775,x*1.54,.206,0,1.526,.47,7.67)
-  return true
  }
- return false
+ const blocks=facets(P,C,I,false,19),uv=blocks.geometry.attributes.uv
+ for(let i=0;i<uv.count;i++)uv.setXY(i,(P[i*3]+.63*P[i*3+2])*.65,P[i*3+1]*.63)
+ blocks.castShadow=true
+ // One dark inner shell replaces 27 individually capped cylinders.
+ grid3(24,9,(k,j)=>{
+  const a=k*PI/12,r=radius(j/9)-.16
+  return [r*sin(a),.44+j*1.11,r*cos(a),0x514234]
+ })
+ box(0x251f1a,0,5.44,2.165,1.015,1.12,.036)
+ for(let s of [-1,1]){
+  box(0x9e7958,s*.535,5.44,2.252,.12,1.13,.32)
+  box(0xb99467,0,5.44+s*.538,2.28-s*.089,1.16,.11,.45)
+  box(0xb5936e,0,10.61,s*1.72,4.34,.37,.56)
+  box(0xc9aa86,s*1.72,10.97,0,.56,.37,4.34)
+  tree(s*9,-2,1.48,true)
+ }
+ for(let k=0;k<5;k++)for(let j=0;j<5;j++){
+  if(k&&k<4&&j&&j<4)continue
+  box([0xb19676,0xa48b6c,0xa08871][(k+2*j)%3],(k-2)*1.54,.21,(j-2)*1.54,1.508,.48,1.508)
+ }
 }
+
 // Regional detail 9
 // A separate tabletop interpretation of Bulguksa, not a geographic claim
 // about the surroundings of Cheomseongdae. Local +Z faces the visitor.
@@ -623,9 +715,13 @@ function bulguksa9(){
 
 function destination(p){
  const model=p.model
- if(model==='observatory')bulguksa9()
+ if(model==='lighthouse')return homigotH1()
+ if(model==='observatory'){
+  bulguksa9()
+  detail8(model)
+  return observatoryH1()
+ }
  detail8(model)
- if(study8(model))return
  if(['rock','cliffs','falls','crater'].includes(model)){
   if(model==='crater'){
    grid3(120,9,(k,j)=>{
@@ -668,20 +764,8 @@ function destination(p){
   }
   spin.push(blade)
  }else if(model!=='flowers')landmark(p,regionText8[D.slug][0])
- if(model==='lighthouse'){
-  for(let k=0;k<22;k++){let a=k*2*pi/22;cyl(0x414b51,Math.cos(a)*1.91,10.79,Math.sin(a)*1.91,.034,.85,1,6)}
-  cyl(0x414b51,0,11.21,0,2,.084,1,32)
-  cyl(0xffe5ac,0,11.51,0,1.26,.89,1,24,null,true)
-  for(let j=0;j<15;j++)sculptRock(R()*18-9,-1,R()*5-3,1.63,1.57,1.5,0x534d44)
- }
  if(model==='lake'||model==='pavilion'){
   grid3(12,8,(k,n)=>[k*1.5-9,.04-.035*(k-6)**2-.058*(n-4)**2,n*1.85-10,0x687647],false,1)
- }
- if(model==='observatory'){
-  for(let j=0;j<25;j++)for(let k=0;k<9;k++){
-   const a=(k+j%2*.5)*pi/9,r=1.63+2*(1-j/25)**2
-   box(0x8c7661,r*Math.cos(a),j*.42,r*Math.sin(a),.041,.401,.041)
-  }
  }
  if(['bridge','arch'].includes(model)){
   for(let k=-27;k<28;k++)box(0xd8e6e7,k,3.79,1.38,.034,.62,.043)
