@@ -84,14 +84,18 @@ function expeditionWalker(scene,swatch){
  function form(parent,col,x,y,z,profile,n=gl?16:9){
   const sewn=[coat,pack,trousers,leather,hat].includes(col)
   const cloth=sewn&&col!==leather
-  if(cloth&&gl)n=Math.max(n,21)
+  // Use fewer subdivisions on fingers and narrow straps. Preserve hat silhouette.
+  if(cloth&&gl)n=Math.max(n,budget.tier===2?21:16)
+  if(!cloth&&n<=16&&profile.length===5)n=gl?10:6
+  if(col===sole&&!gl)n=10
   if(cloth&&profile.length>=5){
    const rings=[]
    profile.forEach((r,i)=>{
     if(i&&r[0]-profile[i-1][0]>.074){
      const p=profile[i-1]
-     for(let k=1;k<=3;k++){
-      const t=k/4
+     const divisions=gl?(budget.tier===2?4:3):2
+     for(let k=1;k<divisions;k++){
+      const t=k/divisions
       rings.push([0,1,2,3].map(j=>((p[j]||0)*(1-t)+(r[j]||0)*t)))
      }
     }
@@ -225,34 +229,76 @@ function expeditionWalker(scene,swatch){
   }
   for(let f=-1;f<=1;f++)bar(chest,0x344444,.162+f*.028,.184,.211,.008,.103,.011)
  }
+ // A woven chevron, reflective sleeve panels and the elastic pocket cords
+ // share existing accessory batches. Keep the low cost renderer lightweight.
+ for(const s of [-1,1]){
+  bar(chest,0xe2ad56,s*.041,.403,.305,.095,.016,.014).rotation.z=s*.41
+  bar(chest,0xf1dcb9,s*.043,.434,.302,.096,.012,.013).rotation.z=s*.41
+  bar(chest,0x1d2d32,s*.005,.176,.305,.177,.009,.009).rotation.z=s*.55
+  if(gl){
+   for(const h of [.146,.207])bar(chest,0xb7a477,s*.082,h,.303,.021,.018,.011)
+   bar(chest,0xd9b77d,s*.075,.053,.287,.122,.008,.01)
+  }
+ }
+ for(const {arm} of rig)form(arm,0xe3d7bc,0,-.16,0,[[0,.085,.094],[.01,.084,.093]],10)
  const castFootprint=travellingShadow(root,body,chest,headNode,rig)
  root.userData.colorize=colors=>parts.forEach(([m,k])=>m.color.set(colors[k]).multiplyScalar(m.userData.bound?1.93:1))
+ // stance21, forward is -Z. During support the heel, sole and toe pivot
+ // at the travelled distance. Swing is a Hermite return with matched velocity.
+ const hip=new T.Vector3(),rotation=new T.Quaternion(),local=new T.Quaternion()
+ const axes=new T.Euler(0,0,0,'ZXY'),tau=2*Math.PI
+ const ease=x=>x<=0?0:x>=1?1:x*x*(3-2*x)
  root.userData.stride=(phase,motion,slope=0)=>{
-  const sn=Math.sin(phase),cs=Math.cos(phase)
-  // The load transfers over the supporting foot. Project both heel and
-  // toe against the grade, and shorten the step when climbing.
-  const grade=Math.atan(slope),step=motion*Math.max(.21,.343-.42*Math.abs(grade))
-  const stride=step*sn
-  const roll=-.031*cs*motion
-  const rest=.922-.044*sn*sn*motion
-  const back=Math.sqrt(.835**2-stride**2)+.102-Math.abs(slope*stride)
-  body.position.set(-.034*cs*motion,Math.min(rest,back),0)
-  body.rotation.y=.115*sn*motion;body.rotation.z=roll
-  chest.rotation.y=-.219*sn*motion
-  chest.rotation.z=.061*cs*motion;chest.rotation.x=-.054-(.051+.29*grade)*motion
-  headNode.rotation.y=.083*sn*motion;headNode.rotation.x=.057+(.028+.21*grade)*motion
-  headNode.rotation.z=-.021*cs*motion
-  for(const {s,thigh,shin,boot,arm,fore} of rig){
-   const turn=s*sn*motion,sw=Math.max(0,cs*s)*motion
-   const pitch=.24*turn**3-.26*sw,start=pitch<0?.203:.083
-   const clearance=.102*Math.cos(pitch)+start*Math.abs(Math.sin(pitch))
-   const reach=stride*s,high=body.position.y+s*.097*roll-clearance-sw*sw*.116-reach*slope
-   const bend=Math.acos(Math.max(-1,Math.min(1,(high*high+reach*reach-.429**2-.409**2)/(2*.429*.409))))
-   thigh.rotation.x=Math.atan2(reach,high)+Math.atan2(.409*Math.sin(bend),.429+.409*Math.cos(bend))
-   shin.rotation.x=-bend;boot.rotation.x=-thigh.rotation.x+bend+grade+pitch
-   arm.rotation.x=-.355*turn-.085+.04*cs*s*motion
-   fore.rotation.x=.245+motion*(.215+.17*grade)-.13*turn
-   fore.rotation.y=-s*(.17+.08*sw)
+  const sn=Math.sin(phase),cs=Math.cos(phase),tilt=Math.atan(slope)
+  const distance=.385*motion/(1+.5*Math.min(.25,Math.abs(slope)))
+  const drift=.031*cs*motion
+  body.position.x=-drift
+  body.rotation.set(0,.115*sn*motion,-drift)
+  chest.rotation.y=-.207*sn*motion+.022*cs*motion
+  chest.rotation.z=1.78*drift
+  chest.rotation.x=-.054-(.055+.34*tilt+.011*Math.sin(2*phase))*motion
+  headNode.rotation.y=(.075*sn-.023*cs)*motion
+  headNode.rotation.x=.057+(.028+.25*tilt+.008*Math.sin(2*phase-.33))*motion
+  headNode.rotation.z=-.71*drift
+  // Ease into each extension limit without snapping a knee straight.
+  const heel=.21+Math.min(.21,Math.max(0,-tilt)*.85)
+  let pelvis=.926-motion*(.012+.047*sn*sn+Math.min(.024,Math.max(0,-tilt)*.10))
+  for(const leg of rig){
+   const u=phase/tau+(leg.s>0?.75:.25),t=2*(u-Math.floor(u))
+   const swing=t>1,tick=t-1
+   const stride=swing?-1+2*tick*(tick*(6-4*tick)-1):1-2*t
+   const pitch=motion*(swing?-.42+(.42+heel)*ease(tick/.88):heel*(1-ease(t/.23))-.42*ease((t-.63)/.37))
+   const h=Math.sin(pitch),c=Math.cos(pitch),pivot=pitch>0?.083:-.203
+   const front=distance*stride+pivot*(c-1)-.10*h
+   const air=swing?Math.sin(Math.PI*tick)**2*motion*(.095+Math.max(0,tilt)*.16):0
+   // Include tread depth when the sole is flat, heel rim at heel strike.
+   const clearance=Math.max(.10*c+pivot*h,.106*c+(pitch>0?.041:-.179)*h)/Math.cos(tilt)
+   hip.copy(leg.thigh.position).applyQuaternion(body.quaternion)
+   leg.up=front*slope+clearance+air-hip.y
+   leg.reach=front+hip.z
+   leg.side=leg.s*.093-hip.x-body.position.x
+   leg.angle=pitch+tilt
+   const limit=leg.up+Math.sqrt(Math.max(0,.836**2-leg.reach**2-leg.side**2))
+   const overlap=Math.max(0,.025-Math.abs(limit-pelvis))
+   pelvis=Math.min(pelvis,limit)-overlap*overlap/.1
+  }
+  body.position.y=pelvis
+  local.copy(body.quaternion).invert()
+  for(const leg of rig){
+   const {s,thigh,shin,boot,arm,fore,side,reach}=leg,down=pelvis-leg.up
+   const vertical=Math.hypot(down,side)
+   const bend=Math.acos(Math.max(-1,Math.min(1,(vertical**2+reach**2-.429**2-.409**2)/(2*.429*.409))))
+   const lift=Math.atan2(reach,vertical)+Math.atan2(.409*Math.sin(bend),.429+.409*Math.cos(bend))
+   rotation.setFromEuler(axes.set(lift,0,Math.atan2(side,down)))
+   thigh.quaternion.multiplyQuaternions(local,rotation)
+   shin.rotation.x=-bend
+   rotation.multiply(shin.quaternion).invert()
+   boot.quaternion.setFromEuler(axes.set(leg.angle,0,0)).premultiply(rotation)
+   const turn=s*sn*motion
+   arm.rotation.x=-.355*turn-.085+.061*cs*s*motion
+   arm.rotation.z=s*(.107+.027*motion*(1-sn*sn))
+   fore.rotation.x=.245+motion*(.215+.17*tilt)-.13*turn-.045*s*cs*motion
+   fore.rotation.y=-s*(.17+.08*Math.max(0,cs*s)*motion)
   }
   if(root.visible)castFootprint(slope)
  }
@@ -701,6 +747,46 @@ function bulguksa9(){
  hall(0,-.061,1.27,.45,.84)
  for(const side of [-1,1])hall(side*1.101,-.27,1.03,.296,.72)
  hall(0,-.866,1.44,.557,.659)
+ // KW21 architecture. Paired stone silhouettes behind the exhibition gate.
+ // The scene is a miniature with compressed distances.
+ const post=(x,h,r,taper=1)=>cyl(rock,tx+.851,h+base,tz+x,r,.113,taper,8)
+ for(const side of [-1,1]){
+  const x=side*1.121
+  block(rock,x,.556,-.851,.712,.091,.636)
+  block(0xa79f91,x,.65,-.851,.582,.122,.505)
+  if(side<0){
+   for(let j=0;j<3;j++){
+    const y=.72+j*.202,w=.581-j*.076
+    block(0xb4aa9a,x,y+.074,-.851,w*.62,.15,w*.62)
+    block(0x83796c,x,y+.151,-.851,w*.86,.036,w*.86)
+    block(0xd9cdb7,x,y+.183,-.851,w,.038,w)
+   }
+  }else{
+   for(let i of [-1,1])for(let j of [-1,1])
+    block(0xc6bdab,x+i*.168,.83,-.851+j*.137,.085,.261,.087)
+   block(rock,x,.965,-.851,.588,.066,.593)
+   post(x,1.052,.217,.77)
+   post(x,1.146,.127)
+   post(x,1.245,.236,.67)
+   for(let k=-2;k<=2;k++)block(rock,x+k*.132,1.064,-.553,.029,.164,.034)
+   block(rock,x,1.139,-.553,.58,.03,.034)
+  }
+  post(x,1.363,.084,.57)
+  post(x,1.463,.055,.13)
+  // Split terrace rail, fascia and shutter lattice.
+  block(0xddd5c4,side*1.02,.52,.393,1.322,.048,.107)
+  block(rock,side*1.04,.653,.401,1.28,.042,.044)
+  for(let j=0;j<=6;j++)block(rock,side*(.44+.2*j),.602,.401,.043,.171,.057)
+  block(0x386354,x,.652,-.246,.696,.241,.032)
+  for(let j=-3;j<=3;j++)block(0x713327,x+j*.097,.65,-.206,.018,.245,.037)
+  block(0xb54c2f,x,.673,-.196,.703,.021,.024)
+  for(let j=-1;j<=1;j++)block(0x267262,side*.44,.83,.191+j*.176,.061,.06,.089)
+ }
+ block(0x162e32,0,.843,.282,.417,.139,.024)
+ for(let k=-1;k<=1;k++)block(gilt,.113*k,.844,.302,.056,.071,.014,true)
+ block(0x685749,0,.612,-.734,.749,.181,.062)
+ for(let k=-3;k<=3;k++)block(0xd78b45,.103*k,.749,-.696,.068,.207,.056)
+
  block(0x23413c,0,-.228,1.38,2.21,.297,.092)
  // The text plaque is local artwork. No additional download or font dependency.
  if(gl&&typeof Image!=='undefined'){
